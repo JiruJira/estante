@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Your personal library for books and fanfiction.">
+  <title>Estante</title>
+  <meta name="theme-color" content="#f3f4e7"><link rel="icon" href="assets/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="assets/apple-touch.png"><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="papel-e-tinta.css">
+  <link rel="stylesheet" href="identity.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="./" aria-label="Estante, home"><img src="assets/logo-light.svg" alt="" id="brandLogo"></a>
+    <label class="reader-theme icon-button" title="Estante theme"><span id="libraryThemeIcon" aria-hidden="true"></span><select id="theme" aria-label="Estante theme"><option value="light">Light</option><option value="dark">Dark</option><option value="neon">Neon</option><option value="sepia">Sepia</option></select></label>
+  </header>
+  <main id="library">
+    <section class="collection" aria-label="Library">
+      <div class="collection-head"><h1 id="areaTitle">Books</h1></div>
+      <div class="controls">
+        <label class="search-box"><span id="searchIcon" aria-hidden="true"></span><input id="search" type="search" aria-label="Search the library" placeholder="Search by title or author"></label>
+        <button id="filter" aria-expanded="false" aria-controls="filters">Filters</button>
+      </div>
+      <div id="filters" hidden></div>
+      <section id="resume" hidden></section>
+      <section class="works-panel" aria-label="Works">
+        <p id="count" class="works-count"></p>
+        <div class="list-order">
+          <div class="sort-controls" role="group" aria-label="Library sorting">
+            <select id="sort" aria-label="Sort by"><option value="title">Alphabetical</option><option value="added">Date added</option><option value="edited">Details updated</option><option value="progress">Reading progress</option></select>
+            <button id="sortDirection" type="button">Reverse order</button>
+          </div>
+          <div id="views" role="group" aria-label="View"></div>
+        </div>
+        <p id="additionNote" class="addition-note" hidden>Works with an unknown date were imported before Estante tracked it. They are sorted by title within that group.</p>
+        <div id="items"></div>
+      </section>
+    </section>
+    <footer>Files saved on this device · <a href="https://github.com/JiruJira" target="_blank" rel="noopener noreferrer">Made by JiruJira</a></footer>
+    <nav class="tabs" aria-label="Libraries">
+      <button type="button" data-area="books">Books</button>
+      <button type="button" class="primary" id="import">Import file</button>
+      <button type="button" data-area="fics">Fanfics</button>
+      <input id="files" type="file" multiple hidden>
+    </nav>
+  </main>
+  <section id="reader" hidden aria-label="Leitor">
+    <strong id="readingTitle"></strong>
+    <div class="reader-top">
+      <button id="back">Library</button>
+      <div class="reader-select"><span id="jumpLabel" aria-hidden="true"></span><select id="jump" aria-label="Page or chapter"></select></div>
+      <div class="reader-select" id="chapterTools" hidden><span id="pdfChapterLabel" aria-hidden="true"></span><select id="pdfChapters" aria-label="PDF chapters"></select></div>
+      <label class="reader-theme icon-button" title="Reader theme"><span id="themeIcon" aria-hidden="true"></span><select id="readerTheme" aria-label="Reader theme"><option value="light">Light</option><option value="dark">Dark</option><option value="neon">Neon</option><option value="sepia">Sepia</option></select></label>
+      <button id="mark">Bookmark position</button><button id="goMark" hidden>Go to bookmark</button><button id="readerSearch">Search in text</button>
+      <button id="readerFont" class="icon-button" type="button" aria-label="Switch typeface" title="Switch typeface">Aa</button>
+      <button id="readerEmphasis" class="icon-button" type="button" aria-pressed="false" aria-label="Emphasize word beginnings" title="Emphasize word beginnings"><span><b>Ab</b>c</span></button>
+    </div>
+    <progress id="readerProgress" max="100" value="0" aria-label="Reading progress"></progress>
+    <div id="reading" tabindex="0"></div>
+    <div class="reader-bottom">
+      <div class="reading-modes" role="group" aria-label="Reading mode"><button id="vertical">Vertical scrolling</button><button id="horizontal">Horizontal paging</button></div>
+      <div class="page-navigation" role="group" aria-label="Page navigation"><button id="prev">Previous</button><span id="position"></span><button id="next">Next</button></div>
+      <div class="reading-zoom" role="group" aria-label="Text size or zoom"><button id="smaller" aria-label="Decrease size">−</button><button id="larger" aria-label="Increase size">＋</button></div>
+    </div>
+  </section>
+  <dialog id="details" aria-labelledby="detailsTitle"><form id="edit"><h2 id="detailsTitle">Work details</h2><div id="fields"></div><div class="dialog-actions"><button type="button" id="remove">Remove work</button><button type="button" id="cancel">Cancel</button><button type="submit" class="primary">Save</button></div></form></dialog>
+  <dialog id="reference" aria-labelledby="referenceTitle"><header class="reference-header"><h2 id="referenceTitle">Reference</h2><form method="dialog"><button id="referenceClose" autofocus>Close</button></form></header><div id="referenceBody"></div><div id="referenceActions" class="dialog-actions" hidden><button id="referenceGo" type="button">Go to destination</button></div></dialog>
+  <dialog id="findText" aria-labelledby="findTitle"><h2 id="findTitle">Search in text</h2><form id="findForm"><input id="findQuery" type="search" aria-label="Search term" placeholder="Word or phrase" required><button class="primary">Search</button></form><p id="findStatus" role="status"></p><ol id="findResults"></ol><form method="dialog" class="dialog-actions"><button>Close</button></form></dialog>
+  <div id="notice" role="status" hidden></div>
+<script type="module" src="pwa.js"></script></body>
+</html>

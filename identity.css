@@ -1,0 +1,52 @@
+@font-face{font-family:"Varela Round";src:url("assets/VarelaRound-Regular.ttf") format("truetype");font-display:swap}
+:root{
+  --ui:"Varela Round",sans-serif;
+  --bg:#f3f4e7;--paper:#f3f4e7;--surface:#e4e5d8;--ink:#212530;--muted:#5b5e72;
+  --line:#c5c6b6;--dock:#f3f4e7;--resume:#e4e5d8;--accent:#22336a;--chapter:#b83c16;
+  --progress:#7cc105;--tab:#ff9f2f;--tab-ink:#212530;--add:#bce838;--play:#ff9f2f;
+  --active:#bce838;--active-ink:#22336a;--button:#22336a;--on:#f6f7eb;
+  --docx:#2575c9;--html:#ff9f2f;--pdf:#e64a19;--epub:#bce838;
+}
+:root[data-theme=sepia]{
+  --bg:#e5dac6;--paper:#e5dac6;--surface:#d6c9aa;--ink:#3b3034;--muted:#67554d;
+  --line:#ac9986;--dock:#e5dac6;--resume:#d6c9aa;--accent:#7c5147;--chapter:#3b3034;
+  --progress:#b2744b;--tab:#d6c9aa;--tab-ink:#212530;--add:#ac9986;--play:#b2744b;
+  --active:#d6c9aa;--active-ink:#7c5147;--button:#7c5147;--on:#f6f7eb;
+  --docx:#3b3034;--html:#b2744b;--pdf:#7c5147;--epub:#f9efaa;
+}
+:root:is([data-theme=dark],[data-theme=neon]){
+  color-scheme:dark;--bg:#212530;--paper:#212530;--surface:#343a47;--ink:#f6f7eb;--muted:#c5c6b6;
+  --line:#5b5e72;--dock:#212530;--resume:#343a47;--accent:#bce838;--chapter:#ff7854;
+  --progress:#7cc105;--tab:#e64a19;--tab-ink:#fff;--add:#2575c9;--play:#bce838;
+  --active:#bce838;--active-ink:#22336a;--button:#bce838;--on:#212530;
+}
+:root[data-theme=neon]{--surface:#22336a;--line:#2575c9;--resume:#22336a;--chapter:#75b5ff}
+body,h2,.cover strong,#reader #readingTitle,.text-page[data-font=sans]{font-family:var(--ui)}
+.collection-head h1,.text-page .chapter-heading{font-family:var(--display)}
+.text-page .chapter-heading{color:var(--chapter)}
+.brand img{display:block;width:132px;height:auto;max-height:55px}
+.cover[data-format=docx]{--format:var(--docx)}
+.cover[data-format=html]{--format:var(--html)}
+.cover[data-format=pdf]{--format:var(--pdf)}
+.cover[data-format=epub]{--format:var(--epub)}
+:root .book .cover[data-format]:not(:has(img)){background:color-mix(in srgb,var(--format) 30%,var(--surface));color:var(--ink)}
+:root[data-theme=sepia] .cover[data-format=epub]{--format-label:#b2744b}
+.book .format-label,.book .cover .cover-format{color:color-mix(in srgb,var(--format-label,var(--format)) 50%,transparent)}
+:root .book .cover .cover-format{background:color-mix(in srgb,var(--format) 30%,var(--surface))}
+.tabs #import{background:var(--add)}
+:root:is([data-theme=dark],[data-theme=neon]) .tabs #import{color:#fff}
+#resume .icon-button{background:var(--play);color:#212530}
+.icon-button[aria-pressed=true]{background:var(--active);color:var(--active-ink)}
+#reader{--reader-row-pad:5px}
+#reader #readingTitle{padding:calc(var(--reader-row-pad) + env(safe-area-inset-top,0px)) 12px var(--reader-row-pad);background:var(--paper)}
+.reader-top,.reader-bottom{background:var(--paper)}
+.reader-top{padding-block:var(--reader-row-pad)}
+footer a{color:var(--accent)}
+.reader-select span{font-family:var(--ui)}
+.theme-options{position:fixed;z-index:5;inset:auto;margin:0;padding:5px;border:1px solid var(--line);border-radius:999px;background:var(--surface);box-shadow:var(--shadow)}
+.theme-options:popover-open{display:grid;gap:4px}
+.theme-options button{width:38px;height:38px;min-width:38px;min-height:38px;border-radius:50%;padding:7px}
+.theme-options button[data-value=light],.theme-trigger[data-value=light]{background:#e4e5d8;color:#212530}
+.theme-options button[data-value=sepia],.theme-trigger[data-value=sepia]{background:#d6c9aa;color:#212530}
+.theme-options button[data-value=dark],.theme-trigger[data-value=dark]{background:#343a47;color:#f9efaa}
+.theme-options button[data-value=neon],.theme-trigger[data-value=neon]{background:#22336a;color:#f6f7eb}
