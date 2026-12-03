@@ -1,6 +1,7 @@
 # Estante
 
 Estante is a personal library and reader for books and fanfiction. Import your own files, organize your shelves, and pick up where you left off. It runs in your browser and can be installed as a Progressive Web App (PWA).
+[Open Estante](https://jirujira.github.io/estante/)
 
 ## Features
 
