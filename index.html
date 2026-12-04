@@ -11,13 +11,15 @@
   <script type="module" src="app.js"></script>
 </head>
 <body>
-  <header class="top">
+  <header class="top" id="libraryHeader">
     <a class="brand" href="./" aria-label="Estante, home"><img src="assets/logo-light.svg" alt="" id="brandLogo"></a>
-    <label class="reader-theme icon-button" title="Estante theme"><span id="libraryThemeIcon" aria-hidden="true"></span><select id="theme" aria-label="Estante theme"><option value="light">Light</option><option value="dark">Dark</option><option value="neon">Neon</option><option value="sepia">Sepia</option></select></label>
+    <div class="account-tools"><label class="reader-theme icon-button" title="Estante theme"><span id="libraryThemeIcon" aria-hidden="true"></span><select id="theme" aria-label="Estante theme"><option value="light">Light</option><option value="dark">Dark</option><option value="neon">Neon</option><option value="sepia">Sepia</option></select></label>
+<button id="profile" class="icon-button" type="button" aria-label="Profile" title="Profile" aria-expanded="false" aria-controls="profileMenu"></button>
+<div id="profileMenu" hidden><button type="button" id="openSettings">Settings</button><button type="button" id="manualSync" hidden>Sync</button><button type="button" id="openAccount">Sign in</button></div></div>
   </header>
   <main id="library">
     <section class="collection" aria-label="Library">
-      <div class="collection-head"><h1 id="areaTitle">Books</h1></div>
+
       <div class="controls">
         <label class="search-box"><span id="searchIcon" aria-hidden="true"></span><input id="search" type="search" aria-label="Search the library" placeholder="Search by title or author"></label>
         <button id="filter" aria-expanded="false" aria-controls="filters">Filters</button>
@@ -37,7 +39,7 @@
         <div id="items"></div>
       </section>
     </section>
-    <footer>Files saved on this device · <a href="https://github.com/JiruJira" target="_blank" rel="noopener noreferrer">Made by JiruJira</a></footer>
+    <footer><span id="storageFooter">Files saved on this device</span> · <a href="https://github.com/JiruJira" target="_blank" rel="noopener noreferrer">Made by JiruJira</a></footer>
     <nav class="tabs" aria-label="Libraries">
       <button type="button" data-area="books">Books</button>
       <button type="button" class="primary" id="import">Import file</button>
@@ -49,24 +51,58 @@
     <strong id="readingTitle"></strong>
     <div class="reader-top">
       <button id="back">Library</button>
-      <div class="reader-select"><span id="jumpLabel" aria-hidden="true"></span><select id="jump" aria-label="Page or chapter"></select></div>
+      <div class="reader-select" id="textChapterTools" hidden><span id="jumpLabel" aria-hidden="true"></span><select id="jump" aria-label="Page or chapter"></select></div>
       <div class="reader-select" id="chapterTools" hidden><span id="pdfChapterLabel" aria-hidden="true"></span><select id="pdfChapters" aria-label="PDF chapters"></select></div>
-      <label class="reader-theme icon-button" title="Reader theme"><span id="themeIcon" aria-hidden="true"></span><select id="readerTheme" aria-label="Reader theme"><option value="light">Light</option><option value="dark">Dark</option><option value="neon">Neon</option><option value="sepia">Sepia</option></select></label>
-      <button id="mark">Bookmark position</button><button id="goMark" hidden>Go to bookmark</button><button id="readerSearch">Search in text</button>
-      <button id="readerFont" class="icon-button" type="button" aria-label="Switch typeface" title="Switch typeface">Aa</button>
-      <button id="readerEmphasis" class="icon-button" type="button" aria-pressed="false" aria-label="Emphasize word beginnings" title="Emphasize word beginnings"><span><b>Ab</b>c</span></button>
+
+      <button id="mark">Bookmark position</button><button id="goMark" class="sr-only" disabled>Go to bookmark</button><button id="customize" class="icon-button" aria-controls="readerCustom" aria-expanded="false"></button><button id="readerSearch">Search in text</button>
+      <div id="readerCustom" class="reader-custom" hidden><div id="readerSkins" class="skin-choices" role="group" aria-label="Reader skin"></div><div class="reader-type" id="readerTypeSlot"><button id="readerSans" class="icon-button" aria-label="Sans serif">Aa</button><button id="readerFont" class="icon-button" type="button" aria-label="Switch typeface" title="Switch typeface">Aa</button>
+      <button id="readerEmphasis" class="icon-button" type="button" aria-pressed="false" aria-label="Emphasize word beginnings" title="Emphasize word beginnings"><span><b>Ab</b>c</span></button></div></div>
     </div>
     <progress id="readerProgress" max="100" value="0" aria-label="Reading progress"></progress>
     <div id="reading" tabindex="0"></div>
     <div class="reader-bottom">
       <div class="reading-modes" role="group" aria-label="Reading mode"><button id="vertical">Vertical scrolling</button><button id="horizontal">Horizontal paging</button></div>
-      <div class="page-navigation" role="group" aria-label="Page navigation"><button id="prev">Previous</button><span id="position"></span><button id="next">Next</button></div>
+      <div class="page-navigation" role="group" aria-label="Page navigation"><button id="prev">Previous</button><span id="position"><span id="chapterPosition"></span><label id="pagePosition" hidden><span>P</span> <input id="pageNumber" type="text" inputmode="numeric" pattern="[0-9]+" autocomplete="off" aria-label="Current page"><span id="pageTotal"></span></label></span><button id="next">Next</button></div>
       <div class="reading-zoom" role="group" aria-label="Text size or zoom"><button id="smaller" aria-label="Decrease size">−</button><button id="larger" aria-label="Increase size">＋</button></div>
     </div>
   </section>
-  <dialog id="details" aria-labelledby="detailsTitle"><form id="edit"><h2 id="detailsTitle">Work details</h2><div id="fields"></div><div class="dialog-actions"><button type="button" id="remove">Remove work</button><button type="button" id="cancel">Cancel</button><button type="submit" class="primary">Save</button></div></form></dialog>
+  <dialog id="details" aria-labelledby="detailsTitle"><form id="edit"><div class="details-heading"><h2 id="detailsTitle">Work details</h2><input id="completedWork" type="checkbox" aria-label="Reading completed" title="Reading completed"></div><div id="fields"></div><div class="dialog-actions"><button type="button" id="detailsDownload" hidden></button><button type="button" id="replaceWork"></button><input id="replacementFile" type="file" accept=".pdf,.epub,.docx,.html,.htm" hidden><button type="button" id="remove">Remove work</button><button type="button" id="cancel">Cancel</button><button type="submit" class="primary">Save</button></div></form></dialog>
   <dialog id="reference" aria-labelledby="referenceTitle"><header class="reference-header"><h2 id="referenceTitle">Reference</h2><form method="dialog"><button id="referenceClose" autofocus>Close</button></form></header><div id="referenceBody"></div><div id="referenceActions" class="dialog-actions" hidden><button id="referenceGo" type="button">Go to destination</button></div></dialog>
-  <dialog id="findText" aria-labelledby="findTitle"><h2 id="findTitle">Search in text</h2><form id="findForm"><input id="findQuery" type="search" aria-label="Search term" placeholder="Word or phrase" required><button class="primary">Search</button></form><p id="findStatus" role="status"></p><ol id="findResults"></ol><form method="dialog" class="dialog-actions"><button>Close</button></form></dialog>
+  <dialog id="findText" aria-labelledby="findTitle"><h2 id="findTitle">Search in text</h2><form id="findForm"><input id="findQuery" type="search" aria-label="Search term" placeholder="Word or phrase" required><button id="findSubmit" class="primary" type="submit">Search</button></form><p id="findStatus" role="status"></p><ol id="findResults"></ol><form method="dialog" class="dialog-actions"><button>Close</button></form></dialog>
+<dialog id="account" class="account-dialog" aria-labelledby="accountTitle">
+<img class="account-logo" src="assets/logo-light.svg" alt="Estante">
+<form id="accountForm"><h2 id="accountTitle">Sign in</h2>
+<label id="emailField">Email <input id="accountEmail" type="email" autocomplete="email" required></label>
+<label id="passwordField">Password <span class="password-control"><input id="accountPassword" type="password" autocomplete="current-password" required><button id="togglePassword" class="icon-button" type="button" aria-label="Show password"></button></span></label>
+<button type="button" class="account-link" id="forgotPassword">Forgot password?</button>
+<button class="account-primary" id="accountSubmit">Sign in</button>
+<p id="accountStatus" role="status"></p>
+<button type="button" id="switchAccount">Create account</button>
+<button type="button" class="account-link" id="guest">Continue as guest</button>
+</form></dialog>
+<dialog id="settings" aria-labelledby="settingsTitle">
+<header class="settings-header"><h2 id="settingsTitle">Settings</h2><form method="dialog"><button class="icon-button close-settings" aria-label="Close settings"></button></form></header>
+<label class="setting-row"><span>Auto Sync<small>Sync the library when you open Estante online.</small></span><input id="autoSync" class="setting-switch" type="checkbox" role="switch" disabled></label>
+<label class="setting-row"><span>Default Skin<small>Apply a theme when opening a work.</small></span><input id="defaultSkin" class="setting-switch" type="checkbox" role="switch"></label>
+<div id="skinChoices" class="skin-choices" role="group" aria-label="Default skin" hidden></div>
+<label class="setting-row"><span>Default Typeface<small>Apply a typeface when opening a text-based work.</small></span><input id="defaultTypeface" class="setting-switch" type="checkbox" role="switch"></label>
+<div id="typefaceChoices" class="skin-choices" role="group" aria-label="Default typeface" hidden><button class="icon-button" data-value="sans" aria-label="Sans serif">Aa</button><button class="icon-button" data-value="serif" aria-label="Serif">Aa</button></div>
+<label class="setting-row"><span>Word-start emphasis<small>Bold the start of words in text-based works.</small></span><input id="defaultEmphasis" class="setting-switch" type="checkbox" role="switch"></label>
+<button type="button" id="copyGuestWorks" hidden>Bring local library into account</button><button id="manageWorks" type="button">Manage works</button>
+<button id="importGuide" type="button">How to import files</button>
+<p>Support and feedback<br><a style="overflow-wrap:anywhere" href="mailto:estantearchive.support@proton.me">estantearchive.support@proton.me</a></p>
+</dialog>
+<dialog id="formatsGuide" aria-labelledby="formatsTitle">
+<header class="settings-header"><h2 id="formatsTitle">How to import files</h2><form method="dialog"><button class="icon-button close-settings" aria-label="Close import guide"></button></form></header>
+<p>Open Books or Fanfics, tap +, and choose a file from your device.</p>
+<dl class="format-guide">
+<div class="cover" data-format="epub"><dt>EPUB</dt><dd>Choose EPUB for text that adapts to your screen, with adjustable type and navigation when chapters are available.</dd></div>
+<div class="cover" data-format="docx"><dt>DOCX</dt><dd>In Word, apply the built-in Heading 1 style to each chapter title so Estante can use it for navigation.</dd></div>
+<div class="cover" data-format="pdf"><dt>PDF</dt><dd>PDF preserves the original page layout, making it suitable for comics and illustrated books. Chapter navigation depends on the file. The pages keep their original formatting.</dd></div>
+<div class="cover" data-format="html"><dt>HTML</dt><dd>Import a downloaded HTML file. Layout and chapter navigation depend on how the file is structured.</dd></div>
+</dl></dialog>
+<dialog id="manageLibrary" aria-labelledby="manageTitle"><header class="settings-header"><h2 id="manageTitle">Manage works</h2><form method="dialog"><button class="icon-button close-settings" aria-label="Close work manager"></button></form></header><p id="manageHint"></p><form id="manageSearchForm" role="search"><input id="manageSearch" type="search" aria-label="Search works by title or format" placeholder="Search by title or /format"></form><div id="storageTabs" role="group" aria-label="Storage"><button id="localWorks" type="button" aria-pressed="true">Local</button><button id="cloudWorks" type="button" aria-pressed="false">Cloud</button></div><ul id="managedWorks"></ul><small id="storageNote"></small><div class="manage-actions"><button id="removeOffline" type="button"></button><button id="importOffline" type="button" hidden></button></div></dialog>
+  <dialog id="replaceConfirm" aria-labelledby="replaceTitle"><h2 id="replaceTitle">Update work?</h2><p id="replacementName"></p><form method="dialog"><label id="keepBookmarkLabel"><input id="keepBookmark" type="checkbox"> Keep bookmark</label><div class="dialog-actions"><button value="cancel" autofocus>Cancel</button><button value="update">Update</button></div></form></dialog>
   <div id="notice" role="status" hidden></div>
 <script type="module" src="pwa.js"></script></body>
 </html>

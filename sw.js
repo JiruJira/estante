@@ -1,8 +1,8 @@
 const prefix = 'estante-' + self.registration.scope + '-';
-const cacheName = prefix + 'v3';
+const cacheName = prefix + 'v14';
 const scope = new URL(self.registration.scope);
 const assets = [
-  'index.html','style.css','papel-e-tinta.css','identity.css','app.js','formats.js','pwa.js','manifest.webmanifest',
+  'index.html','style.css','papel-e-tinta.css','identity.css','app.js','cloud.js','formats.js','pwa.js','manifest.webmanifest',
   'assets/logo-light.svg','assets/logo-dark.svg','assets/logo-sepia.svg','assets/favicon.svg',
   'assets/icon-192.png','assets/icon-512.png','assets/icon-maskable.png','assets/apple-touch.png',
   'assets/VarelaRound-Regular.ttf','Pavot-Regular.otf','vendor/pdf.min.mjs','vendor/pdf.worker.min.mjs'
@@ -30,3 +30,4 @@ self.addEventListener('fetch',event => {
     return cached || fetch(request);
   })());
 });
+
