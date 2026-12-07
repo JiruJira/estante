@@ -1,5 +1,5 @@
 import { readText, safeLink, fanficTitle, extraTitle, wordCount } from './formats.js';
-import { client, checked, cloudFields, listWorks, writeFields, uploadRevision, deleteCloudWork, siteURL, supportEmail } from './cloud.js';
+import { client, checked, cloudFields, listWorks, writeFields, uploadRevision, deleteCloudWork, signupRedirect, recoveryRedirect } from './cloud.js';
 
 const $ = id => document.getElementById(id);
 const recoveryRequested = new URLSearchParams(location.search).has('recover');
@@ -62,7 +62,8 @@ const icons = {
   descending:'<path d="M6 4v16m-3.5-3.5L6 20l3.5-3.5M12 7h4m-4 5h7m-7 5h10"/>',
   close:'<path d="m6 6 12 12M18 6 6 18"/>',
   trash:'<path d="M4 6h16M9 6V3h6v3M6 6l1 14h10l1-14M10 10v6m4-6v6"/>',
-  download:'<path d="M12 3v11m-4-4 4 4 4-4M4 13v7h16v-7"/>',
+  uploadCloud:'<path d="M7 17H5a4 4 0 0 1-.6-8A6 6 0 0 1 16 8a4.5 4.5 0 0 1 2 9h-1m-5 4V11m-4 4 4-4 4 4"/>',
+  downloadCloud:'<path d="M7 17H5a4 4 0 0 1-.6-8A6 6 0 0 1 16 8a4.5 4.5 0 0 1 2 9h-1m-5-6v10m-4-4 4 4 4-4"/>',
   check:'<path d="m5 12 5 5L19 7"/>'
 };
 function icon(name) {
@@ -177,12 +178,14 @@ async function mergeCloudRow(connection,row) {
     request.onsuccess = () => {
       const record = request.result;
       if (row.deleted) {
-        if (!record) return;
-        if (record.noOfflineCopy) records.delete(row.id);
+        if (row.details.removeEverywhere || !record || record.noOfflineCopy) {
+          tx.objectStore('files').delete(row.id);
+          removeLocalRecord(records,{id:row.id});
+        }
         else records.put({...record,cloudRemoved:true,cloudPath:undefined,pendingCloud:undefined,dirtyCloud:undefined});
         return;
       }
-      if (!filePath || record?.cloudRemoved || record?.pendingCloud) return;
+      if (!filePath || record?.hiddenGuest || record?.cloudRemoved || record?.pendingCloud) return;
       if (record?.cloudPath && before?.cloudPath !== record.cloudPath) return;
       if (replacement) tx.objectStore('files').put(replacement,row.id);
       records.put({...record,...details,...row.position,...record?.dirtyCloud,id:row.id,cloudPath:filePath,
@@ -190,38 +193,76 @@ async function mergeCloudRow(connection,row) {
     };
   });
 }
-$('copyGuestWorks').onclick = async () => {
-  if (!signedIn || !confirm('Copy works from the guest library on this device into your account?')) return;
-  const button = $('copyGuestWorks');
-  button.disabled = true;
-  let guest;
+function removeLocalRecord(records,work) {
+  if (signedIn && work?.id) records.put({id:work.id,hiddenGuest:true});
+  else if (work?.id) records.delete(work.id);
+}
+async function includeGuestWorks() {
+  const guest = await openLibrary('estante-v1');
   try {
-    guest = await openLibrary('estante-v1');
-    const read = (store,method,key) => new Promise((resolve,reject) => {
-      const request = guest.transaction(store).objectStore(store)[method](key);
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error);
+    const snapshot = await new Promise((resolve,reject) => {
+      const tx = guest.transaction(['works','files']);
+      const works = tx.objectStore('works').getAll();
+      const keys = tx.objectStore('files').getAllKeys();
+      const files = tx.objectStore('files').getAll();
+      tx.oncomplete = () => resolve({works:works.result,files:new Map(keys.result.map((id,index) => [id,files.result[index]]))});
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error || Error('Could not read guest works.'));
     });
-    for (const work of await read('works','getAll')) {
-      const file = await read('files','get',work.id);
-      if (!file) continue;
-      await transact(['works','files'],'readwrite',tx => {
-        const records = tx.objectStore('works');
+    await transact(['works','files'],'readwrite',tx => {
+      const records = tx.objectStore('works');
+      const files = tx.objectStore('files');
+      for (const work of snapshot.works) {
+        const file = snapshot.files.get(work.id);
+        if (!file) continue;
         const check = records.getKey(work.id);
         check.onsuccess = () => {
           if (check.result !== undefined) return;
-          records.add({...work,pendingCloud:true});
-          tx.objectStore('files').add(file,work.id);
+          records.add({...work,guestWork:true});
+          files.add(file,work.id);
         };
-      });
+      }
+    });
+  } finally { guest.close(); }
+}
+$('copyGuestWorks').prepend(icon('uploadCloud'));
+$('copyGuestWorks').onclick = async () => {
+  if (!signedIn) return;
+  const button = $('copyGuestWorks');
+  button.disabled = true;
+  try {
+    if (!await queueGuestUpload()) {
+      showAccountMessage('No available files to sync','Guest works already synced or removed are skipped.');
+      return;
     }
-    works = await loadLibrary();
-    refreshLibrary();
-    scheduleSync(true);
-    notify('Local works copied into your account.');
-  } catch (error) { notify(error.message || 'Could not copy local works.'); }
-  finally { guest?.close(); button.disabled = false; }
+    if (!navigator.onLine) {
+      showAccountMessage('Sync queued','Connect to the internet to finish syncing your guest library.');
+      return;
+    }
+    await syncLibrary(true);
+  } catch (error) { notify(error.message || 'Could not sync guest works.'); }
+  finally { button.disabled = false; }
 };
+function canUploadGuest(work) {
+  return work.guestWork && !work.hiddenGuest && !work.cloudPath && !work.cloudRemoved && !work.noOfflineCopy;
+}
+async function queueGuestUpload(ids) {
+  let pending = 0;
+  await transact(['works'],'readwrite',tx => {
+    const cursor = tx.objectStore('works').openCursor();
+    cursor.onsuccess = () => {
+      const row = cursor.result;
+      if (!row) return;
+      const work = row.value;
+      if (canUploadGuest(work) && (!ids || ids.has(work.id))) {
+        row.update({...work,pendingCloud:true});
+        pending++;
+      }
+      row.continue();
+    };
+  });
+  return pending;
+}
 async function transact(stores, mode, action) {
   const connection = await db;
   return new Promise((resolve,reject) => {
@@ -261,6 +302,7 @@ async function loadLibrary() {
       records.onsuccess = () => {
         const record = records.result;
         if (!record) return;
+        if (record.value.hiddenGuest) { record.continue(); return; }
         if (ids.has(record.primaryKey) || (signedIn && record.value.cloudPath)) {
           const work = record.value;
           if (work.area === 'fics' && !work.titleEdited) {
@@ -677,7 +719,7 @@ $('replacementFile').onchange = async event => {
     if (work.cloudPath && !work.cloudRemoved) {
       updated.cloudPath = await uploadRevision(await client(),owner,updated,file,true);
       delete updated.dirtyCloud;
-    } else if (signedIn && !work.cloudRemoved) updated.pendingCloud = true;
+    } else if (signedIn && !work.cloudRemoved && !work.guestWork) updated.pendingCloud = true;
     await transact(['works','files'],'readwrite',tx => {
       const records = tx.objectStore('works');
       const request = records.getKey(work.id);
@@ -871,9 +913,9 @@ $('remove').onclick = async () => {
     : `Permanently delete “${work.title}” from this device and remove it from your Estante library?`;
   if (!confirm(warning)) return;
   try {
-    if (hasCloudCopy) await deleteCloudWork(await client(),owner,work.id);
+    if (hasCloudCopy) await deleteCloudWork(await client(),owner,work.id,true);
     await transact(['works','files'],'readwrite',tx => {
-      tx.objectStore('works').delete(work.id);
+      removeLocalRecord(tx.objectStore('works'),work);
       tx.objectStore('files').delete(work.id);
 
     });
@@ -1871,6 +1913,7 @@ window.addEventListener('resize',() => {
 });
 
 try {
+  if (signedIn) await includeGuestWorks();
   works = await loadLibrary();
 } catch { notify('Library storage is unavailable.'); }
 pickArea(area);
@@ -1914,7 +1957,7 @@ for (const dialog of document.querySelectorAll('dialog')) {
       || event.clientY < rect.top || event.clientY >= rect.bottom);
   };
   dialog.addEventListener('pointerdown',event => { onBackdrop = outside(event); });
-  dialog.addEventListener('click',event => { if (onBackdrop && outside(event) && !(dialog === account && recovering)) dialog.close(); });
+  dialog.addEventListener('click',event => { if (onBackdrop && outside(event) && !(dialog === account && (recovering || $('accountSubmit').disabled))) dialog.close(); });
 }
 const customize = $('customize');
 const readerCustom = $('readerCustom');
@@ -1955,17 +1998,23 @@ $('readerSans').onclick = () => changeTypography(() => { active.work.readerTypef
 const profile = $('profile');
 const profileMenu = $('profileMenu');
 const accountPassword = $('accountPassword');
+function showAccountMessage(title,message) {
+  $('accountMessageTitle').textContent = title;
+  $('accountMessageBody').textContent = message;
+  $('accountMessage').showModal();
+}
 let accountMode = 'login';
 function showAccount(mode) {
+  if ($('accountSubmit').getAttribute('aria-busy') === 'true') return;
   accountMode = mode;
   const recovery = mode === 'recover';
   const reset = mode === 'reset';
   const signingIn = mode === 'login';
   const title = {login:'Sign in',register:'Create account',recover:'Reset password',reset:'Choose a new password'}[mode];
   $('accountTitle').textContent = title;
-  $('accountSubmit').textContent = recovery ? 'Contact support' : reset ? 'Save new password' : title;
+  $('accountSubmit').textContent = recovery ? 'Send recovery email' : reset ? 'Save new password' : title;
   $('accountSubmit').disabled = false;
-  $('accountStatus').textContent = recovery ? 'Send the prepared message from your registered email address. Support replies with a recovery link.' : '';
+  $('accountStatus').textContent = recovery ? 'Enter the email you registered with. Estante will send a link to reset your password.' : '';
   account.querySelector('.account-logo').src = $('brandLogo').getAttribute('src');
   $('emailField').hidden = $('accountEmail').disabled = reset;
   $('passwordField').hidden = accountPassword.disabled = recovery;
@@ -2028,17 +2077,20 @@ $('switchAccount').onclick = () => showAccount(accountMode === 'login' ? 'regist
 $('accountForm').onsubmit = async event => {
   event.preventDefault();
   const email = $('accountEmail').value.trim();
-  if (accountMode === 'recover') {
-    const subject = encodeURIComponent('Estante password recovery request');
-    const body = encodeURIComponent('Hello Estante Support,\n\nPlease send a password recovery link for my Estante account.\nAccount email: ' + email + '\n\nThank you.');
-    location.href = 'mailto:' + supportEmail + '?subject=' + subject + '&body=' + body;
-    $('accountStatus').textContent = 'Send the prepared message in your email app. Support will reply to your registered address.';
-    return;
-  }
   const button = $('accountSubmit');
+  if (button.disabled) return;
+  const label = button.textContent;
   button.disabled = true;
+  button.setAttribute('aria-busy','true');
+  button.setAttribute('aria-label',label);
+  button.replaceChildren(make('span',null,'reader-loading account-spinner'));
   try {
     api = await client();
+    if (accountMode === 'recover') {
+      await checked(api.auth.resetPasswordForEmail(email,{redirectTo:recoveryRedirect}));
+      showAccountMessage('Recovery requested','If an account exists for that address, check your inbox for a reset link.');
+      return;
+    }
     const password = accountPassword.value;
     if (accountMode === 'reset') {
       if (!recovering) throw Error('This recovery link is no longer valid. Contact support for a new link.');
@@ -2051,20 +2103,33 @@ $('accountForm').onsubmit = async event => {
       scheduleSync();
       return;
     }
-    const data = accountMode === 'register'
-      ? await checked(api.auth.signUp({email,password,options:{emailRedirectTo:siteURL}}))
-      : await checked(api.auth.signInWithPassword({email,password}));
+    const response = accountMode === 'register'
+      ? await api.auth.signUp({email,password,options:{emailRedirectTo:signupRedirect}})
+      : await api.auth.signInWithPassword({email,password});
+    if (accountMode === 'register' && (
+      ['user_already_exists','email_exists'].includes(response.error?.code)
+      || (Array.isArray(response.data?.user?.identities) && response.data.user.identities.length === 0)
+    )) {
+      showAccountMessage('Account already exists','Sign in with this email or request a password reset.');
+      return;
+    }
+    const data = await checked(response);
     if (!data.session) {
-      $('accountStatus').textContent = 'Check your email for a confirmation link before signing in.';
+      showAccountMessage('Confirmation sent','Verify your email to finish creating your account.');
       return;
     }
     localStorage.setItem('estante-account',data.session.user.id);
     location.replace(location.pathname);
   } catch (error) { $('accountStatus').textContent = error.message || 'Could not complete this request.'; }
-  finally { button.disabled = false; }
+  finally {
+    button.textContent = label;
+    button.removeAttribute('aria-busy');
+    button.removeAttribute('aria-label');
+    button.disabled = false;
+  }
 };
-$('guest').onclick = () => account.close();
-account.addEventListener('cancel',event => { if (recovering) event.preventDefault(); });
+$('guest').onclick = () => { if (!$('accountSubmit').disabled) account.close(); }
+account.addEventListener('cancel',event => { if (recovering || $('accountSubmit').disabled) event.preventDefault(); });
 account.addEventListener('close',() => {
   $('accountForm').reset();
   localStorage.setItem('guest-selected','true');
@@ -2098,8 +2163,9 @@ $('manageWorks').onclick = () => {
 for (const pane of ['local','cloud']) {
   $(pane + 'Works').onclick = () => { storageView = pane; renderManagedWorks(); };
 }
-iconButton($('detailsDownload'),'download','Create offline copy');
-iconButton($('importOffline'),'download','Import selected works');
+iconButton($('detailsDownload'),'downloadCloud','Create offline copy');
+iconButton($('importOffline'),'downloadCloud','Download selected works');
+iconButton($('uploadOffline'),'uploadCloud','Upload selected guest works to Cloud');
 function renderManagedWorks() {
   const cloud = storageView === 'cloud' && signedIn;
   $('storageTabs').hidden = !signedIn;
@@ -2126,6 +2192,7 @@ function renderManagedWorks() {
   }));
   if (!visible.length) $('managedWorks').append(make('li',query ? 'No matching works.' : cloud ? 'No works in Cloud.' : 'No offline works.'));
   $('importOffline').hidden = !cloud;
+  $('uploadOffline').hidden = cloud || !signedIn || !visible.some(canUploadGuest);
   iconButton($('removeOffline'),'trash',cloud ? 'Delete selected works from Cloud' : 'Remove selected works from this device');
   updateStorageActions();
 }
@@ -2137,11 +2204,26 @@ function updateStorageActions() {
   const selected = selectedWorks();
   $('removeOffline').disabled = storageBusy || !selected.length;
   $('importOffline').disabled = storageBusy || !selected.some(work => work.noOfflineCopy);
+  $('uploadOffline').disabled = storageBusy || !selected.some(canUploadGuest);
   $('localWorks').disabled = $('cloudWorks').disabled = storageBusy;
 }
 $('managedWorks').onchange = updateStorageActions;
 $('removeOffline').onclick = () => runStorageAction(storageView === 'cloud' ? 'delete-cloud' : 'delete-local');
 $('importOffline').onclick = () => runStorageAction('import');
+$('uploadOffline').onclick = async () => {
+  if (!signedIn || storageView !== 'local' || storageBusy) return;
+  const ids = new Set(selectedWorks().filter(canUploadGuest).map(work => work.id));
+  if (!ids.size) return;
+  storageBusy = true;
+  updateStorageActions();
+  let pending;
+  try { pending = await queueGuestUpload(ids); }
+  catch (error) { notify(error.message || 'Could not queue the selected works.'); }
+  finally { storageBusy = false; updateStorageActions(); }
+  if (!pending) return;
+  if (navigator.onLine) await syncLibrary(true);
+  else showAccountMessage('Sync queued','Connect to the internet to finish uploading the selected works.');
+};
 async function runStorageAction(action) {
   if (storageBusy) return;
   const selected = selectedWorks().filter(work => action !== 'import' || work.noOfflineCopy);
@@ -2179,12 +2261,12 @@ async function changeCopies(selected,action) {
           files.put(copy,work.id);
           records.put({...record,noOfflineCopy:false});
         } else if (action === 'delete-cloud') {
-          if (record.noOfflineCopy) records.delete(work.id);
+          if (record.noOfflineCopy) removeLocalRecord(records,record);
           else records.put({...record,cloudRemoved:true,cloudPath:undefined,dirtyCloud:undefined,pendingCloud:undefined});
         } else {
           files.delete(work.id);
           if (record.cloudPath && !record.cloudRemoved) records.put({...record,noOfflineCopy:true});
-          else records.delete(work.id);
+          else removeLocalRecord(records,record);
         }
       };
     });
@@ -2227,6 +2309,9 @@ if (recovering) {
 } else if (!signedIn && !localStorage.getItem('guest-selected')) showAccount('login');
 if (signedIn) scheduleSync();
 window.addEventListener('online',() => scheduleSync());
+window.addEventListener('focus',() => scheduleSync());
+document.addEventListener('visibilitychange',() => { if (!document.hidden) scheduleSync(); });
+if (signedIn) setInterval(() => { if (!document.hidden && !active) scheduleSync(); },30000);
 window.addEventListener('storage',event => {
   if (event.key === 'estante-account' && event.newValue !== owner) location.reload();
 });

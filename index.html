@@ -88,9 +88,9 @@
 <label class="setting-row"><span>Default Typeface<small>Apply a typeface when opening a text-based work.</small></span><input id="defaultTypeface" class="setting-switch" type="checkbox" role="switch"></label>
 <div id="typefaceChoices" class="skin-choices" role="group" aria-label="Default typeface" hidden><button class="icon-button" data-value="sans" aria-label="Sans serif">Aa</button><button class="icon-button" data-value="serif" aria-label="Serif">Aa</button></div>
 <label class="setting-row"><span>Word-start emphasis<small>Bold the start of words in text-based works.</small></span><input id="defaultEmphasis" class="setting-switch" type="checkbox" role="switch"></label>
-<button type="button" id="copyGuestWorks" hidden>Bring local library into account</button><button id="manageWorks" type="button">Manage works</button>
+<button type="button" id="copyGuestWorks" hidden>Sync guest library</button><button id="manageWorks" type="button">Manage works</button>
 <button id="importGuide" type="button">How to import files</button>
-<p>Support and feedback<br><a style="overflow-wrap:anywhere" href="mailto:estantearchive.support@proton.me">estantearchive.support@proton.me</a></p>
+<p>Support and feedback<br><a style="overflow-wrap:anywhere" href="mailto:estantearchive.support@gmail.com">estantearchive.support@gmail.com</a></p>
 </dialog>
 <dialog id="formatsGuide" aria-labelledby="formatsTitle">
 <header class="settings-header"><h2 id="formatsTitle">How to import files</h2><form method="dialog"><button class="icon-button close-settings" aria-label="Close import guide"></button></form></header>
@@ -101,8 +101,12 @@
 <div class="cover" data-format="pdf"><dt>PDF</dt><dd>PDF preserves the original page layout, making it suitable for comics and illustrated books. Chapter navigation depends on the file. The pages keep their original formatting.</dd></div>
 <div class="cover" data-format="html"><dt>HTML</dt><dd>Import a downloaded HTML file. Layout and chapter navigation depend on how the file is structured.</dd></div>
 </dl></dialog>
-<dialog id="manageLibrary" aria-labelledby="manageTitle"><header class="settings-header"><h2 id="manageTitle">Manage works</h2><form method="dialog"><button class="icon-button close-settings" aria-label="Close work manager"></button></form></header><p id="manageHint"></p><form id="manageSearchForm" role="search"><input id="manageSearch" type="search" aria-label="Search works by title or format" placeholder="Search by title or /format"></form><div id="storageTabs" role="group" aria-label="Storage"><button id="localWorks" type="button" aria-pressed="true">Local</button><button id="cloudWorks" type="button" aria-pressed="false">Cloud</button></div><ul id="managedWorks"></ul><small id="storageNote"></small><div class="manage-actions"><button id="removeOffline" type="button"></button><button id="importOffline" type="button" hidden></button></div></dialog>
+<dialog id="manageLibrary" aria-labelledby="manageTitle"><header class="settings-header"><h2 id="manageTitle">Manage works</h2><form method="dialog"><button class="icon-button close-settings" aria-label="Close work manager"></button></form></header><p id="manageHint"></p><form id="manageSearchForm" role="search"><input id="manageSearch" type="search" aria-label="Search works by title or format" placeholder="Search by title or /format"></form><div id="storageTabs" role="group" aria-label="Storage"><button id="localWorks" type="button" aria-pressed="true">Local</button><button id="cloudWorks" type="button" aria-pressed="false">Cloud</button></div><ul id="managedWorks"></ul><small id="storageNote"></small><div class="manage-actions"><button id="removeOffline" type="button"></button><button id="importOffline" type="button" hidden></button><button id="uploadOffline" type="button" hidden></button></div></dialog>
   <dialog id="replaceConfirm" aria-labelledby="replaceTitle"><h2 id="replaceTitle">Update work?</h2><p id="replacementName"></p><form method="dialog"><label id="keepBookmarkLabel"><input id="keepBookmark" type="checkbox"> Keep bookmark</label><div class="dialog-actions"><button value="cancel" autofocus>Cancel</button><button value="update">Update</button></div></form></dialog>
+  <dialog id="accountMessage" aria-labelledby="accountMessageTitle">
+    <h2 id="accountMessageTitle"></h2><p id="accountMessageBody" role="status"></p>
+    <form method="dialog" class="dialog-actions"><button autofocus>OK</button></form>
+  </dialog>
   <div id="notice" role="status" hidden></div>
 <script type="module" src="pwa.js"></script></body>
 </html>

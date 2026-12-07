@@ -1,7 +1,7 @@
 const projectURL = 'https://isagkvvzvcgsbljjnmgl.supabase.co';
 const publicKey = 'sb_publishable__1a-aafBIhw0aEpxvC3VlQ__4PmB2Za';
 export const siteURL = 'https://jirujira.github.io/estante/';
-export const supportEmail = 'estantearchive.support@proton.me';
+export const supportEmail = 'estantearchive.support@gmail.com';
 let loading;
 export function client() {
   if (!loading) loading = new Promise((resolve,reject) => {
@@ -25,7 +25,7 @@ export async function checked(result) {
   return data;
 }
 export const positionKeys = new Set(['opened','index','chapterTitle','fraction','textAnchor','textComplete','progress','mode','scale','marker','readerSkin','readerTypeface','readerEmphasis','resumePosition','completed','completedChangedAt']);
-const localKeys = new Set(['noOfflineCopy','cloudRemoved','cloudPath','pendingCloud','dirtyCloud']);
+const localKeys = new Set(['noOfflineCopy','cloudRemoved','cloudPath','pendingCloud','dirtyCloud','hiddenGuest','guestWork']);
 export function cloudFields(work) {
   const details = {}, position = {};
   for (const [key,value] of Object.entries(work)) {
@@ -82,10 +82,10 @@ export async function uploadRevision(api,owner,work,file,replacing = false) {
   }
   return path;
 }
-export async function deleteCloudWork(api,owner,id) {
-  const row = await checked(api.from('estante_works').select('deleted').eq('owner_id',owner).eq('id',id).maybeSingle());
+export async function deleteCloudWork(api,owner,id,removeEverywhere = false) {
+  const row = await checked(api.from('estante_works').select('deleted,details').eq('owner_id',owner).eq('id',id).maybeSingle());
   if (row && !row.deleted) {
-    const deleted = await checked(api.from('estante_works').update({deleted:true}).eq('owner_id',owner).eq('id',id).eq('deleted',false).select('id'));
+    const deleted = await checked(api.from('estante_works').update({deleted:true,details:{...row.details,removeEverywhere}}).eq('owner_id',owner).eq('id',id).eq('deleted',false).select('id'));
     if (!deleted.length) throw Error('Could not delete the Cloud work.');
   }
   const bucket = api.storage.from('estante-works');
@@ -96,3 +96,6 @@ export async function deleteCloudWork(api,owner,id) {
     await checked(bucket.remove(objects.map(item => folder+'/'+item.name)));
   }
 }
+
+export const signupRedirect = location.origin === 'http://127.0.0.1:8000' ? location.origin + '/' : siteURL;
+export const recoveryRedirect = signupRedirect === siteURL ? siteURL + '?recover=1' : signupRedirect;

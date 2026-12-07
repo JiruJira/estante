@@ -16,13 +16,13 @@ Estante is a personal library and reader for books and fanfiction. Import your o
 
 On Android, open the hosted Estante site in Chrome and use **Install app** or **Add to Home screen** from the browser menu. On iPhone or iPad, open it in Safari, choose **Share → Add to Home Screen**, and turn on **Open as Web App** if shown.
 
-Open Estante online once before using it offline. Imported works, progress, and bookmarks are stored on the device. Guest libraries stay on the device. Account libraries sync files, work details, bookmarks, and reading progress through Supabase. In Settings, use **Bring local library into account** to copy existing guest works. Use **Manage works** to choose which works to keep offline.
+Open Estante online once before using it offline. Imported works, progress, and bookmarks are stored on the device. Guest libraries stay on the device. Account libraries sync files, work details, bookmarks, and reading progress through Supabase. Guest works on this device also appear after signing in. In Settings, use **Sync guest library** to upload those works to your account. Use **Manage works** to choose which works to keep offline.
 
 ## Account setup and recovery
 
 Set the Supabase Auth **Site URL** to `https://jirujira.github.io/estante/` and allow both that URL and `https://jirujira.github.io/estante/?recover=1` as redirect URLs. Keep email confirmation enabled and configure an SMTP sender that can deliver confirmation emails to readers outside the project team.
 
-**Forgot password?** opens the reader’s mail app with a message addressed to `estantearchive.support@proton.me`. The request arrives when the reader sends that message. Verify the registered address before sending a recovery link. On a trusted computer, the operator can generate a link with `pwsh -File tools/New-RecoveryLink.ps1 -Email reader@example.com`. Enter the administrative key only at the hidden prompt. Send the resulting link privately to the email registered to the account. Estante opens the password reset form after Supabase verifies the link.
+**Forgot password?** requests a reset link through Supabase Auth using the configured SMTP sender. Recipients open the link and choose their new password in Estante.
 
 Before deploying, verify signup and email delivery, the complete password recovery flow, and account isolation and sync with two accounts and separate browser profiles.
 

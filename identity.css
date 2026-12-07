@@ -191,7 +191,7 @@ footer a{color:var(--accent)}
 #storageNote{color:var(--muted)}
 .manage-actions{display:flex;justify-content:space-between;gap:8px}
 #removeOffline{color:var(--danger,#d33)}
-#importOffline,#detailsDownload{width:42px;height:42px}
+#importOffline,#uploadOffline,#detailsDownload{width:42px;height:42px}
 #detailsDownload{order:-1}
 #togglePassword[aria-pressed]{color:var(--ink);background:transparent;border-color:transparent}
 :root[data-theme=neon]{--check-edge:#75b5ff;--check-fill:#212530;--raised-check-fill:#22336a;--check-on:#ff7854}
@@ -281,3 +281,8 @@ footer a{color:var(--accent)}
     select::picker(select){scrollbar-width:thin;scrollbar-color:var(--raised-thumb) var(--raised-track)}
   }
 }
+#copyGuestWorks,#manageWorks,#importGuide{display:flex;align-items:center;gap:9px;border-radius:999px;margin-top:12px}
+#copyGuestWorks svg{flex:none}
+#accountMessage{max-width:min(380px,calc(100vw - 32px))}
+#accountSubmit{min-height:42px}
+#accountSubmit .account-spinner{display:block;width:18px;height:18px;margin:auto;border-width:2px;border-color:currentColor transparent currentColor currentColor}
