@@ -1,12 +1,13 @@
 # Estante
 
 Estante is a personal library and reader for books and fanfiction. Import your own files, organize your shelves, and pick up where you left off. It runs in your browser and can be installed as a Progressive Web App (PWA).
+
 [Open Estante](https://jirujira.github.io/estante/)
 
 ## Features
 
 - Separate shelves for books and fanfiction, with search, filters, custom covers, and reading progress.
-- Support for PDF, EPUB, and DOCX, plus AO3 HTML downloads on the fanfiction shelf.
+- Support for PDF, EPUB, DOCX, and HTML. Recognized AO3 exports go to the fanfiction shelf.
 - Vertical scrolling and horizontal paging, chapter navigation, bookmarks, and search within a work.
 - Adjustable typeface and text size for reflowable formats, plus Light, Sepia, Neon, and Dark themes.
 - Pop-up references for supported internal links, including Word notes and AO3 end notes.
@@ -15,7 +16,15 @@ Estante is a personal library and reader for books and fanfiction. Import your o
 
 On Android, open the hosted Estante site in Chrome and use **Install app** or **Add to Home screen** from the browser menu. On iPhone or iPad, open it in Safari, choose **Share → Add to Home Screen**, and turn on **Open as Web App** if shown.
 
-Open Estante online once before using it offline. Imported works, progress, and bookmarks are stored on the device. This release keeps a separate library on each device. Account-based sync is planned.
+Open Estante online once before using it offline. Imported works, progress, and bookmarks are stored on the device. Guest libraries stay on the device. Account libraries sync files, work details, bookmarks, and reading progress through Supabase. Guest works on this device also appear after signing in. In Settings, use **Sync guest library** to upload those works to your account. Use **Manage works** to choose which works to keep offline.
+
+## Account setup and recovery
+
+Set the Supabase Auth **Site URL** to `https://jirujira.github.io/estante/` and allow both that URL and `https://jirujira.github.io/estante/?recover=1` as redirect URLs. Keep email confirmation enabled and configure an SMTP sender that can deliver confirmation emails to readers outside the project team.
+
+**Forgot password?** requests a reset link through Supabase Auth using the configured SMTP sender. Recipients open the link and choose their new password in Estante.
+
+Before deploying, verify signup and email delivery, the complete password recovery flow, and account isolation and sync with two accounts and separate browser profiles.
 
 ## Run locally
 

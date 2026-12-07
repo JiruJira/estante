@@ -139,12 +139,16 @@ function fanficMetadata(source) {
   return result;
 }
 
+function isArchiveExport(source,metadata) {
+  return Boolean(metadata.fandom && (metadata.rating || metadata.warnings) &&
+    (metadata.link || source.querySelector('#preface, #chapters, .preface.group')));
+}
 function htmlSections(wrapper) {
   const exportTitles = [...wrapper.children].map(node => node.matches('h2.toc-heading') ? node :
     node.matches('.meta.group') ? node.querySelector(':scope > h2.heading') : null).filter(Boolean);
   const headings = [...wrapper.querySelectorAll('h1,h2,h3,h4')].filter(heading =>
     !heading.closest('#preface, #afterword, [id^="summary"], [id^="notes"], .summary,.notes') && !noteHeading.test(heading.textContent.trim()));
-  const numbered = headings.filter(heading => /^(?:chapter|cap[ií]tulo)\s+(?:\d+|[ivxlcdm]+)(?=\s|[:.\-–—]|$)/i.test(heading.textContent.trim()));
+  const numbered = headings.filter(heading => /^(?:(?:chapter|cap[ií]tulo)\s+(?:\d+|[ivxlcdm]+)(?=\s|[:.\-–—]|$)|\d+\s*[:.\-–—]\s*\S)/i.test(heading.textContent.trim()));
   const containers = [...wrapper.querySelectorAll('[id^="chapter-"]')].filter(part =>
     /^chapter-\d+$/.test(part.id) && !part.parentElement?.closest('[id^="chapter-"]') && part.textContent.trim());
   if (numbered.length < 2 && containers.length > 1 && containers.every(part => !/^H[1-6]$/.test(part.tagName))) {
@@ -154,17 +158,21 @@ function htmlSections(wrapper) {
     !/^(?:summary|chapter summary|resumo|notes|notas)$/i.test(heading.textContent.trim())))
     .find(group => group.length > 1);
   const starts = exportTitles.length ? exportTitles : numbered.length > 1 ? numbered : structural || numbered;
-  if (starts.length < 2) return [{part:wrapper, heading:starts[0] || headings[0]}];
+  if (!starts.length) return [{part:wrapper, heading:headings[0]}];
   const edges = starts.map(heading => exportTitles.includes(heading) && heading.parentElement.matches('.meta.group')
     ? heading.parentElement : heading);
-  return starts.map((heading,index) => {
+  const slice = (start,end) => {
     const range = wrapper.ownerDocument.createRange();
-    if (index === 0) range.setStart(wrapper,0);
-    else range.setStartBefore(edges[index]);
-    if (edges[index+1]) range.setEndBefore(edges[index+1]);
+    if (start) range.setStartBefore(start);
+    else range.setStart(wrapper,0);
+    if (end) range.setEndBefore(end);
     else range.setEnd(wrapper,wrapper.childNodes.length);
-    return {part:range.cloneContents(), heading};
-  });
+    return range.cloneContents();
+  };
+  const front = slice(null,edges[0]);
+  const sections = starts.map((heading,index) => ({part:slice(edges[index],edges[index+1]),heading}));
+  if (front.textContent.trim() || front.querySelector('img,table')) sections.unshift({part:front,extra:true});
+  return sections;
 }
 
 const noteHeading = /^(?:(?:chapter|work|end|final|opening|author(?:['’]s)?)\s+)?(?:summary|notes?)\s*:?$|^(?:resumo|sum[aá]rio|notas?(?:\s+(?:iniciais|finais|do cap[ií]tulo))?)\s*:?$/i;
@@ -469,6 +477,7 @@ export async function readText(file, format, area, content = true) {
   if (format === 'html') {
     const source = parseHTML(await file.text());
     const metadata = fanficMetadata(source);
+    metadata.archiveExport = isArchiveExport(source,metadata);
     if (!content) return {metadata,chapters:[],urls:[]};
     const resolveImage = async src => /^data:image\/(?:png|jpeg|gif|webp);base64,[a-z0-9+/=\s]+$/i.test(src) ? src : '';
     const preface = source.querySelector('#preface');
@@ -478,11 +487,12 @@ export async function readText(file, format, area, content = true) {
     preface?.remove();
     afterword?.remove();
     const wrapper = source.querySelector('#chapters') || source;
-    const chapters = await Promise.all(htmlSections(wrapper).map(async ({part,heading}, index) => ({
-      title: heading?.textContent.trim() || `Chapter ${index + 1}`,
+    const chapters = await Promise.all(htmlSections(wrapper).map(async ({part,heading,extra}, index) => ({
+      title: extra ? 'Front matter' : heading?.textContent.trim() || `Chapter ${index + 1}`,
+      extra,
       body: await clean(part,resolveImage)
     })));
-    for (const chapter of chapters) chapter.extra = extraTitle(chapter.title);
+    for (const chapter of chapters) chapter.extra ||= extraTitle(chapter.title);
     attachNotes(chapters,opening,ending);
     Object.assign(metadata,measure(chapters));
     return { metadata, chapters, urls: [] };
@@ -502,7 +512,12 @@ export async function readText(file, format, area, content = true) {
   const opening = [];
   const ending = [];
   try {
-    if (area === 'fics' && paths.length) Object.assign(metadata, fanficMetadata(parseHTML(decode.decode(await get(pathFrom(packagePath, paths[0]))))));
+    if (paths.length) {
+      const first = parseHTML(decode.decode(await get(pathFrom(packagePath,paths[0]))));
+      const details = fanficMetadata(first);
+      if (isArchiveExport(first,details)) Object.assign(metadata,details,{archiveExport:true});
+      else if (area === 'fics') Object.assign(metadata,details);
+    }
     for (const [tag, field] of [['title','title'],['creator','author']]) {
       const value = opf.getElementsByTagNameNS('http://purl.org/dc/elements/1.1/', tag)[0]?.textContent.trim();
       if (value && !metadata[field]) metadata[field] = value;
@@ -512,6 +527,10 @@ export async function readText(file, format, area, content = true) {
     for (const href of paths) {
       const path = pathFrom(packagePath, href);
       const source = parseHTML(decode.decode(await get(path)));
+      if (!metadata.archiveExport) {
+        const details = fanficMetadata(source);
+        if (isArchiveExport(source,details)) Object.assign(metadata,details,{archiveExport:true});
+      }
       const resolveImage = async src => {
         const image = pathFrom(path, src);
         const mime = { png:'image/png', jpg:'image/jpeg', jpeg:'image/jpeg', gif:'image/gif', webp:'image/webp', avif:'image/avif' }[image.split('.').pop().toLowerCase()];
@@ -526,7 +545,7 @@ export async function readText(file, format, area, content = true) {
         return imageCache.get(image);
       };
       let workMetadataPage = false;
-      if (area === 'fics') {
+      {
         const preface = source.querySelector('#preface');
         const afterword = source.querySelector('#afterword');
         workMetadataPage = Boolean(preface || afterword);
@@ -535,11 +554,14 @@ export async function readText(file, format, area, content = true) {
         preface?.remove();
         afterword?.remove();
       }
-      const body = await clean(source,resolveImage);
-      if (workMetadataPage && !body.textContent.trim() && !body.querySelector('img')) continue;
-      const title = (source.querySelector('h1,h2,h3') || source.querySelector('title'))?.textContent.trim() || `Chapter ${chapters.length + 1}`;
-      const extra = extraTitle(title) || Boolean(source.querySelector('nav[epub\\:type="toc"], [epub\\:type="cover"], [epub\\:type="titlepage"], [epub\\:type="frontmatter"], [epub\\:type="backmatter"]'));
-      chapters.push({title,body,extra});
+      if (workMetadataPage && !source.textContent.trim() && !source.querySelector('img')) continue;
+      const sections = htmlSections(source.querySelector('#chapters') || source);
+      for (const {part,heading,extra:front} of sections) {
+        const title = front ? 'Front matter' : heading?.textContent.trim() || source.querySelector('title')?.textContent.trim() || `Chapter ${chapters.length + 1}`;
+        const body = await clean(part,resolveImage);
+        const extra = Boolean(front || extraTitle(title) || part.querySelector('nav[epub\\:type="toc"], [epub\\:type="cover"], [epub\\:type="titlepage"], [epub\\:type="frontmatter"], [epub\\:type="backmatter"]'));
+        chapters.push({title,body,extra});
+      }
     }
     if (!chapters.length) throw Error('O EPUB não tem capítulos legíveis.');
     attachNotes(chapters,opening,ending);
