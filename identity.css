@@ -286,3 +286,12 @@ footer a{color:var(--accent)}
 #accountMessage{max-width:min(380px,calc(100vw - 32px))}
 #accountSubmit{min-height:42px}
 #accountSubmit .account-spinner{display:block;width:18px;height:18px;margin:auto;border-width:2px;border-color:currentColor transparent currentColor currentColor}
+
+:root{--reference-label:#ff9f2f}
+:root[data-theme=neon]{--reference-label:#bce838}
+:root[data-theme=dark]{--reference-label:#75b5ff}
+:root[data-theme=sepia]{--reference-label:#b2744b}
+.reader-dialog-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:18px}
+.reader-dialog-header h2{margin:0;overflow-wrap:anywhere}
+.reference-label{color:var(--reference-label);font-size:.81rem;letter-spacing:.14em;margin:0 0 7px;text-transform:uppercase}
+#findClose{width:36px;height:36px;min-width:36px;min-height:36px;padding:5px}

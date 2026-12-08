@@ -282,12 +282,12 @@ async function readWord(file, content) {
   const get = await archive(file);
   const xml = async name => {
     const doc = parser.parseFromString(decode.decode(await get(name)), 'application/xml');
-    if (doc.querySelector('parsererror')) throw Error('Document Word inválido.');
+    if (doc.querySelector('parsererror')) throw Error('Invalid Word document.');
     return doc;
   };
   const documentXml = await xml('word/document.xml');
   const body = [...documentXml.documentElement.children].find(node => node.localName === 'body');
-  if (!body) throw Error('O DOCX não tem conteúdo de leitura.');
+  if (!body) throw Error('This Word document has no readable content.');
   const word = body.namespaceURI;
   const children = (node, name) => [...(node?.children || [])].filter(child => child.namespaceURI === word && child.localName === name);
   const child = (node, name) => children(node,name)[0];

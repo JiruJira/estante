@@ -1457,7 +1457,8 @@ reading.addEventListener('click',event => {
     note = active?.chapters?.[active.index]?.body.querySelector(selector)
       || active?.chapters?.map(chapter => chapter.body.querySelector(selector)).find(Boolean);
   } else note = active?.notes?.get(link.dataset.note);
-  showReference(endNote ? 'End notes' : 'Reference',note?.cloneNode(true) || make('p','This reference could not be found in the document.'));
+  const title = link.textContent.trim() || (endNote ? 'End notes' : 'Note');
+  showReference(title,note?.cloneNode(true) || make('p','This reference could not be found in the document.'));
 });
 
 async function openPDFReference(session, destination) {
@@ -1483,9 +1484,9 @@ async function openPDFReference(session, destination) {
       if (found >= 0) start = found;
     }
     const excerpt = lines.slice(start,start+6).map(line => line.text.trim()).join(' ').slice(0,650);
-    showReference(`Reference · page ${index+1}`,make('p',excerpt || 'There is no selectable text at this destination.'),() => go(index));
+    showReference(`Page ${index+1}`,make('p',excerpt || 'There is no selectable text at this destination.'),() => go(index));
   } catch {
-    if (active === session) showReference('Reference',make('p','Could not open this destination.'));
+    if (active === session) showReference('Destination unavailable',make('p','Could not open this destination.'));
   }
 }
 
@@ -1712,6 +1713,7 @@ $('goMark').onclick = () => {
   if (marker) go(markerIndex(active,marker),marker.fraction,marker.textAnchor,marker.textComplete);
 };
 iconButton($('findSubmit'),'search','Search');
+iconButton($('findClose'),'close','Close search');
 const findDialog = $('findText');
 let findRun = 0;
 let findSession;

@@ -1,5 +1,5 @@
 const prefix = 'estante-' + self.registration.scope + '-';
-const cacheName = prefix + 'v18';
+const cacheName = prefix + 'v19';
 const scope = new URL(self.registration.scope);
 const assets = [
   'index.html','style.css','papel-e-tinta.css','identity.css','app.js','cloud.js','formats.js','pwa.js','manifest.webmanifest',
